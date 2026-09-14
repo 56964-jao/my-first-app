@@ -1,4 +1,4 @@
-import streamlit as stฃ
+import streamlit as st
 import random
 import time
 
