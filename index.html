@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ตารางธาตุ FunLab - เกมฝึกจำตารางธาตุเคมี</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#152033',
+                            900: '#0f172a',
+                        },
+                        pastel: {
+                            blue: '#e0f2fe',
+                            sky: '#bae6fd',
+                            indigo: '#e0e7ff',
+                            green: '#dcfce7',
+                            amber: '#fef3c7',
+                            rose: '#ffe4e6',
+                            purple: '#f3e8ff',
+                            teal: '#ccfbf1',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #cbd5e1;
+            font-family: 'Prompt', 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* ซ่อน Scrollbar แต่ยังเลื่อนได้ */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* เอฟเฟกต์เด้งและแอนิเมชัน */
+        @keyframes popIn {
+            0% { transform: scale(0.92); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        .animate-pop { animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .animate-shake { animation: shake 0.35s ease-in-out; }
+        .animate-slide-up { animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        
+        .card-shadow {
+            box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+        }
+        .btn-press {
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+        .btn-press:active {
+            transform: scale(0.97);
+        }
+        /* Match card styles */
+        .match-card {
+            transition: all 0.2s ease;
+        }
+        .match-card.selected {
+            border-color: #38bdf8;
+            background-color: #e0f2fe;
+            transform: scale(1.03);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.3);
+        }
+        .match-card.matched {
+            border-color: #22c55e;
+            background-color: #dcfce7;
+            opacity: 0.6;
+            transform: scale(0.95);
+            pointer-events: none;
+        }
+        .match-card.wrong {
+            border-color: #f43f5e;
+            background-color: #ffe4e6;
+        }
+    </style>
+</head>
+<body class="flex justify-center items-center min-h-screen p-0 sm:p-4">
+
+    <!-- กรอบหน้าจอมือถือ (Mobile Container) -->
+    <div id="app" class="relative w-full max-w-[430px] h-[100dvh] sm:h-[850px] bg-slate-50 sm:rounded-[36px] shadow-2xl overflow-hidden flex flex-col border-0 sm:border-[8px] sm:border-slate-800">
+        
+        <!-- Custom Toast / Message Box (แทน alert) -->
+        <div id="toast" class="fixed sm:absolute top-5 left-1/2 -translate-x-1/2 z-[100] pointer-events-none opacity-0 transition-opacity duration-300 w-[88%] max-w-[360px]">
+            <div class="bg-slate-800 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-sm font-medium">
+                <span id="toast-icon">💡</span>
+                <span id="toast-msg" class="flex-1">ข้อความแจ้งเตือน</span>
+            </div>
+        </div>
+
+        <!-- ==================== SCREEN 1: HOME ==================== -->
+        <section id="screen-home" class="flex flex-col h-full w-full">
+            <!-- Top Bar -->
+            <header class="bg-white/90 backdrop-blur-md px-5 py-4 flex items-center justify-between border-b border-slate-100 sticky top-0 z-10">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center font-bold text-lg shadow-inner">
+                        ⚗️
+                    </div>
+                    <div>
+                        <h1 class="text-base font-bold text-slate-800 leading-tight">ตารางธาตุ FunLab</h1>
+                        <p class="text-[11px] text-slate-400 font-medium">ฝึกจำเคมีให้เป็นเรื่องสนุก</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-full shadow-sm">
+                    <span class="text-base">🪙</span>
+                    <span id="home-coins" class="text-sm font-bold text-amber-700">1250</span>
+                </div>
+            </header>
+
+            <!-- Main Content -->
+            <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-4 pb-24 space-y-4">
+                <!-- Greeting Card -->
+                <div class="bg-gradient-to-br from-sky-100 via-white to-indigo-50 border border-sky-200/70 rounded-3xl p-4 card-shadow animate-pop">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-800">สวัสดี, นักเคมีตัวน้อย! 👋</h2>
+                            <div class="inline-flex items-center gap-1.5 mt-1.5 bg-white/80 px-2.5 py-1 rounded-full text-xs font-semibold text-orange-600 border border-orange-100">
+                                <span>🔥</span>
+                                <span>เล่นต่อเนื่อง: <span id="home-streak">5</span> วัน</span>
+                            </div>
+                        </div>
+                        <div class="w-11 h-11 rounded-2xl bg-white flex items-center justify-center shadow-sm text-2xl">
+                            🧪
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <div class="flex justify-between text-xs font-medium text-slate-600 mb-1.5">
+                            <span>ความคืบหน้าการจำ</span>
+                            <span id="home-progress-text" class="text-sky-700 font-bold">0%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-white rounded-full overflow-hidden border border-sky-100">
+                            <div id="home-progress-bar" class="h-full bg-gradient-to-r from-sky-400 to-blue-500 rounded-full transition-all duration-500" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section Title -->
+                <div class="flex items-center justify-between pt-1">
+                    <h3 class="text-sm font-bold text-slate-700">เลือกโหมดฝึกฝน</h3>
+                    <span class="text-xs text-slate-400">4 โหมดหลัก</span>
+                </div>
+
+                <!-- Game Mode Cards -->
+                <div class="space-y-3">
+                    <!-- 1. Quiz Mode -->
+                    <button onclick="startQuiz('quiz')" class="w-full text-left bg-white hover:bg-sky-50/50 border border-slate-200/80 rounded-2xl p-4 card-shadow flex items-center gap-4 btn-press">
+                        <div class="w-14 h-14 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-2xl shrink-0">
+                            🎮
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h4 class="text-sm font-bold text-slate-800">โหมดเนื้อเรื่อง (Quiz)</h4>
+                            <p class="text-xs text-slate-500 mt-0.5 truncate" id="home-stage-label">ด่านที่ 1: ธาตุพื้นฐานยอดนิยม</p>
+                        </div>
+                        <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </div>
+                    </button>
+
+                    <!-- 2. Match Mode -->
+                    <button onclick="startMatch()" class="w-full text-left bg-white hover:bg-purple-50/50 border border-slate-200/80 rounded-2xl p-4 card-shadow flex items-center gap-4 btn-press">
+                        <div class="w-14 h-14 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center text-2xl shrink-0">
+                            🧩
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h4 class="text-sm font-bold text-slate-800">จับคู่สัญลักษณ์ (Match)</h4>
+                            <p class="text-xs text-slate-500 mt-0.5">แข่งจับคู่สัญลักษณ์กับชื่อธาตุ</p>
+                        </div>
+                        <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </div>
+                    </button>
+
+                    <!-- 3. Sprint Mode -->
+                    <button onclick="startQuiz('sprint')" class="w-full text-left bg-white hover:bg-amber-50/50 border border-slate-200/80 rounded-2xl p-4 card-shadow flex items-center gap-4 btn-press">
+                        <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl shrink-0">
+                            ⚡
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h4 class="text-sm font-bold text-slate-800">ท้าประลองเวลา (Sprint)</h4>
+                            <p class="text-xs text-slate-500 mt-0.5">ตอบให้ไวที่สุดภายใน 60 วินาที</p>
+                        </div>
+                        <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </div>
+                    </button>
+
+                    <!-- 4. Study Mode -->
+                    <button onclick="openStudy()" class="w-full text-left bg-white hover:bg-emerald-50/50 border border-slate-200/80 rounded-2xl p-4 card-shadow flex items-center gap-4 btn-press">
+                        <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl shrink-0">
+                            📖
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h4 class="text-sm font-bold text-slate-800">สำรวจตารางธาตุ (Study)</h4>
+                            <p class="text-xs text-slate-500 mt-0.5">แฟลชการ์ด เสียงอ่าน & ทริคช่วยจำ</p>
+                        </div>
+                        <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </div>
+                    </button>
+                </div>
+            </main>
+
+            <!-- Bottom Navigation Bar -->
+            <nav class="absolute bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 px-6 py-2.5 flex justify-around items-center z-20">
+                <button onclick="switchHomeTab('home')" class="nav-btn flex flex-col items-center gap-1 text-sky-600">
+                    <i data-lucide="home" class="w-5 h-5"></i>
+                    <span class="text-[11px] font-semibold">หน้าหลัก</span>
+                </button>
+                <button onclick="switchHomeTab('leaderboard')" class="nav-btn flex flex-col items-center gap-1 text-slate-400 hover:text-slate-600">
+                    <i data-lucide="trophy" class="w-5 h-5"></i>
+                    <span class="text-[11px] font-medium">อันดับ</span>
+                </button>
+                <button onclick="switchHomeTab('profile')" class="nav-btn flex flex-col items-center gap-1 text-slate-400 hover:text-slate-600">
+                    <i data-lucide="user" class="w-5 h-5"></i>
+                    <span class="text-[11px] font-medium">โปรไฟล์</span>
+                </button>
+            </nav>
+        </section>
+
+        <!-- ==================== SCREEN 1B: LEADERBOARD ==================== -->
+        <section id="screen-leaderboard" class="hidden flex-col h-full w-full">
+            <header class="bg-white px-5 py-4 flex items-center justify-between border-b border-slate-100">
+                <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">🏆 อันดับนักเคมี</h2>
+                <span class="text-xs font-medium text-sky-600 bg-sky-50 px-2.5 py-1 rounded-full">สัปดาห์นี้</span>
+            </header>
+            <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-4 pb-24 space-y-3" id="leaderboard-list">
+                <!-- Populated by JS -->
+            </main>
+            <nav class="absolute bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 px-6 py-2.5 flex justify-around items-center z-20">
+                <button onclick="switchHomeTab('home')" class="nav-btn flex flex-col items-center gap-1 text-slate-400">
+                    <i data-lucide="home" class="w-5 h-5"></i>
+                    <span class="text-[11px] font-medium">หน้าหลัก</span>
+                </button>
+                <button onclick="switchHomeTab('leaderboard')" class="nav-btn flex flex-col items-center gap-1 text-sky-600">
+                    <i data-lucide="trophy" class="w-5 h-5"></i>
+                    <span class="text-[11px] font-semibold">อันดับ</span>
+                </button>
+                <button onclick="switchHomeTab('profile')" class="nav-btn flex flex-col items-center gap-1 text-slate-400">
+                    <i data-lucide="user" class="w-5 h-5"></i>
+                    <span class="text-[11px] font-medium">โปรไฟล์</span>
+                </button>
+            </nav>
+        </section>
+
+        <!-- ==================== SCREEN 1C: PROFILE ==================== -->
+        <section id="screen-profile" class="hidden flex-col h-full w-full">
+            <header class="bg-white px-5 py-4 flex items-center justify-between border-b border-slate-100">
+                <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">👤 โปรไฟล์ของฉัน</h2>
+                <button onclick="resetProgress()" class="text-xs font-medium text-rose-500 hover:underline">รีเซ็ตข้อมูล</button>
+            </header>
+            <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-5 pb-24 space-y-4">
+                <div class="bg-white rounded-3xl p-5 border border-slate-200/80 card-shadow flex items-center gap-4">
+                    <div class="w-16 h-16 rounded-full bg-sky-100 text-3xl flex items-center justify-center border-2 border-sky-200">
+                        🧑‍🔬
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-800">นักเคมีตัวน้อย</h3>
+                        <p class="text-xs text-slate-500">ระดับ: ผู้ช่วยห้องแล็บ</p>
+                        <div class="flex gap-2 mt-2">
+                            <span class="text-[11px] bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full font-semibold border border-amber-200">🪙 <span id="prof-coins">1250</span></span>
+                            <span class="text-[11px] bg-orange-50 text-orange-600 px-2 py-0.5 rounded-full font-semibold border border-orange-200">🔥 <span id="prof-streak">5</span> วัน</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow text-center">
+                        <p class="text-2xl font-extrabold text-sky-600" id="prof-highscore">0</p>
+                        <p class="text-xs text-slate-500 mt-1">คะแนนสูงสุด</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow text-center">
+                        <p class="text-2xl font-extrabold text-emerald-600" id="prof-mastered">0</p>
+                        <p class="text-xs text-slate-500 mt-1">ธาตุที่จำได้แล้ว</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow text-center">
+                        <p class="text-2xl font-extrabold text-purple-600" id="prof-games">0</p>
+                        <p class="text-xs text-slate-500 mt-1">เกมที่เล่นทั้งหมด</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow text-center">
+                        <p class="text-2xl font-extrabold text-amber-500" id="prof-favs">0</p>
+                        <p class="text-xs text-slate-500 mt-1">ธาตุที่บันทึกดาว</p>
+                    </div>
+                </div>
+            </main>
+            <nav class="absolute bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 px-6 py-2.5 flex justify-around items-center z-20">
+                <button onclick="switchHomeTab('home')" class="nav-btn flex flex-col items-center gap-1 text-slate-400">
+                    <i data-lucide="home" class="w-5 h-5"></i>
+                    <span class="text-[11px] font-medium">หน้าหลัก</span>
+                </button>
+                <button onclick="switchHomeTab('leaderboard')" class="nav-btn flex flex-col items-center gap-1 text-slate-400">
+                    <i data-lucide="trophy" class="w-5 h-5"></i>
+                    <span class="text-[11px] font-medium">อันดับ</span>
+                </button>
+                <button onclick="switchHomeTab('profile')" class="nav-btn flex flex-col items-center gap-1 text-sky-600">
+                    <i data-lucide="user" class="w-5 h-5"></i>
+                    <span class="text-[11px] font-semibold">โปรไฟล์</span>
+                </button>
+            </nav>
+        </section>
+
+        <!-- ==================== SCREEN 2: GAMEPLAY (QUIZ & SPRINT) ==================== -->
+        <section id="screen-quiz" class="hidden flex-col h-full w-full bg-slate-50">
+            <!-- Header -->
+            <header class="px-5 pt-4 pb-2 flex items-center justify-between">
+                <button onclick="exitGame()" class="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-100 btn-press">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+                <div id="quiz-hearts" class="flex items-center gap-1 text-lg">
+                    <span>❤️</span><span>❤️</span><span>❤️</span>
+                </div>
+                <div class="flex items-center gap-1.5 bg-white border border-slate-200 px-3 py-1 rounded-full text-xs font-bold text-slate-700 shadow-sm">
+                    <i data-lucide="timer" class="w-3.5 h-3.5 text-sky-500"></i>
+                    <span id="quiz-timer">00:00</span>
+                </div>
+            </header>
+
+            <!-- Progress Bar -->
+            <div class="px-5 py-2">
+                <div class="flex justify-between items-center text-xs font-semibold text-slate-500 mb-1.5">
+                    <span id="quiz-mode-badge" class="text-sky-600">โหมดเนื้อเรื่อง</span>
+                    <span id="quiz-counter">1/10 ข้อ</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                    <div id="quiz-progress" class="h-full bg-gradient-to-r from-sky-400 to-blue-500 rounded-full transition-all duration-300" style="width: 10%;"></div>
+                </div>
+            </div>
+
+            <!-- Question Area -->
+            <main class="flex-1 flex flex-col justify-between px-5 py-3 overflow-y-auto no-scrollbar">
+                <div class="text-center">
+                    <h2 class="text-lg font-bold text-slate-800">ธาตุใดมีสัญลักษณ์เคมีนี้?</h2>
+                </div>
+
+                <!-- Element Card -->
+                <div class="flex justify-center my-2">
+                    <div id="quiz-card" class="w-48 h-52 bg-white border-2 border-slate-200 rounded-3xl p-4 card-shadow flex flex-col justify-between relative transition-all duration-300">
+                        <div class="flex justify-between items-start">
+                            <span id="quiz-atomic-num" class="text-lg font-bold text-slate-500">26</span>
+                            <span id="quiz-hint-badge" class="hidden text-[10px] font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">กลุ่ม</span>
+                        </div>
+                        <div class="text-center my-auto">
+                            <div id="quiz-symbol" class="text-6xl font-extrabold text-slate-800 tracking-tight leading-none">Fe</div>
+                        </div>
+                        <div class="text-center">
+                            <span id="quiz-mass" class="text-xs font-semibold text-slate-400">55.845</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4 Choices -->
+                <div id="quiz-options" class="grid grid-cols-2 gap-3 my-2">
+                    <!-- Buttons injected by JS -->
+                </div>
+
+                <!-- Hint Button -->
+                <div class="pt-2 pb-4 flex justify-center">
+                    <button id="btn-hint" onclick="useHint()" class="flex items-center gap-2 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-semibold text-xs px-5 py-2.5 rounded-full shadow-sm btn-press transition-all">
+                        <span>💡</span>
+                        <span>ใช้ตัวช่วย (50 เหรียญ)</span>
+                    </button>
+                </div>
+            </main>
+        </section>
+
+        <!-- ==================== SCREEN 3: MATCH MODE ==================== -->
+        <section id="screen-match" class="hidden flex-col h-full w-full bg-slate-50">
+            <header class="px-5 pt-4 pb-3 flex items-center justify-between border-b border-slate-200/70 bg-white">
+                <button onclick="exitGame()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 btn-press">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+                <div class="text-center">
+                    <h2 class="text-sm font-bold text-slate-800">จับคู่สัญลักษณ์</h2>
+                    <p class="text-[11px] text-slate-500">จับคู่แล้ว <span id="match-pairs" class="font-bold text-purple-600">0/6</span> คู่</p>
+                </div>
+                <div class="flex items-center gap-1 bg-purple-50 border border-purple-200 px-2.5 py-1 rounded-full text-xs font-bold text-purple-700">
+                    <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+                    <span id="match-timer">00:00</span>
+                </div>
+            </header>
+
+            <main class="flex-1 p-5 flex flex-col justify-center">
+                <p class="text-center text-xs text-slate-500 mb-4">แตะที่ <strong>สัญลักษณ์ธาตุ</strong> คู่กับ <strong>ชื่อภาษาไทย</strong> ให้ถูกต้อง</p>
+                <div id="match-grid" class="grid grid-cols-3 gap-2.5">
+                    <!-- 12 cards (6 pairs) injected by JS -->
+                </div>
+            </main>
+        </section>
+
+        <!-- ==================== SCREEN 4: RESULT ==================== -->
+        <section id="screen-result" class="hidden flex-col h-full w-full bg-slate-50 px-5 py-6 justify-between overflow-y-auto no-scrollbar">
+            <div class="text-center pt-4 animate-pop">
+                <div class="text-5xl mb-2" id="result-emoji">🎉</div>
+                <h2 class="text-2xl font-extrabold text-slate-800" id="result-title">ยอดเยี่ยม!</h2>
+                <p class="text-xs text-slate-500 mt-1" id="result-subtitle">จบด่านเรียบร้อยแล้ว</p>
+                
+                <!-- Stars -->
+                <div id="result-stars" class="flex justify-center gap-2 text-4xl mt-3">
+                    <span>⭐</span><span>⭐</span><span>☆</span>
+                </div>
+            </div>
+
+            <!-- Stats Box -->
+            <div class="bg-white rounded-3xl p-5 border border-slate-200/80 card-shadow space-y-3 my-4">
+                <div class="flex justify-between items-center text-sm">
+                    <span class="text-slate-500">คะแนนที่ได้</span>
+                    <span class="font-extrabold text-slate-800 text-base" id="res-score">0 pts</span>
+                </div>
+                <div class="flex justify-between items-center text-sm border-t border-slate-100 pt-2.5">
+                    <span class="text-slate-500">ความแม่นยำ</span>
+                    <span class="font-bold text-sky-600" id="res-accuracy">0%</span>
+                </div>
+                <div class="flex justify-between items-center text-sm border-t border-slate-100 pt-2.5">
+                    <span class="text-slate-500">เหรียญรางวัล</span>
+                    <span class="font-bold text-amber-600 flex items-center gap-1" id="res-coins">+0 🪙</span>
+                </div>
+            </div>
+
+            <!-- Wrong Answers Review -->
+            <div id="res-wrong-box" class="bg-rose-50/70 border border-rose-200/80 rounded-2xl p-4 mb-4 hidden">
+                <h3 class="text-xs font-bold text-rose-700 mb-2">ธาตุที่ต้องทบทวนเพิ่ม:</h3>
+                <ul id="res-wrong-list" class="space-y-1.5 text-xs text-slate-700">
+                    <!-- injected -->
+                </ul>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="space-y-2.5 pb-2">
+                <button id="btn-next-stage" onclick="nextStage()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3.5 rounded-2xl shadow-lg flex items-center justify-center gap-2 btn-press">
+                    <span>เล่นด่านถัดไป</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="goHome()" class="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold py-3 rounded-2xl text-sm btn-press">
+                        กลับหน้าหลัก
+                    </button>
+                    <button onclick="replayLastMode()" class="bg-sky-100 hover:bg-sky-200 text-sky-800 font-semibold py-3 rounded-2xl text-sm btn-press">
+                        เล่นซ้ำ
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SCREEN 5: STUDY MODE ==================== -->
+        <section id="screen-study" class="hidden flex-col h-full w-full bg-slate-50">
+            <!-- Header -->
+            <header class="bg-white px-4 py-3.5 flex items-center gap-3 border-b border-slate-100 sticky top-0 z-10">
+                <button onclick="goHome()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 btn-press">
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                </button>
+                <div class="flex-1 relative">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input id="study-search" type="text" oninput="renderStudyGrid()" placeholder="ค้นหาชื่อ, สัญลักษณ์ หรือเลขอะตอม..." class="w-full bg-slate-100 text-xs text-slate-800 pl-9 pr-3 py-2.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-300">
+                </div>
+            </header>
+
+            <!-- Filters -->
+            <div class="bg-white px-4 py-2.5 border-b border-slate-100 flex gap-2 overflow-x-auto no-scrollbar">
+                <button onclick="setStudyFilter('all')" class="filter-chip active shrink-0 text-xs font-semibold px-3.5 py-1.5 rounded-full bg-slate-800 text-white" data-filter="all">ทั้งหมด</button>
+                <button onclick="setStudyFilter('metal')" class="filter-chip shrink-0 text-xs font-semibold px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-600" data-filter="metal">โลหะ</button>
+                <button onclick="setStudyFilter('nonmetal')" class="filter-chip shrink-0 text-xs font-semibold px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-600" data-filter="nonmetal">อโลหะ</button>
+                <button onclick="setStudyFilter('noble')" class="filter-chip shrink-0 text-xs font-semibold px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-600" data-filter="noble">ก๊าซเฉื่อย</button>
+                <button onclick="setStudyFilter('fav')" class="filter-chip shrink-0 text-xs font-semibold px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-600" data-filter="fav">⭐ บันทึกไว้</button>
+            </div>
+
+            <!-- Legend -->
+            <div class="px-4 pt-3 pb-1 flex flex-wrap gap-3 text-[10px] font-medium text-slate-500">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-sky-200 border border-sky-300"></span>โลหะ</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-200 border border-emerald-300"></span>อโลหะ</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-purple-200 border border-purple-300"></span>ก๊าซเฉื่อย</span>
+            </div>
+
+            <!-- Interactive Elements Grid -->
+            <main class="flex-1 overflow-y-auto no-scrollbar px-4 py-2 pb-10">
+                <div id="study-grid" class="grid grid-cols-4 gap-2.5">
+                    <!-- Elements injected by JS -->
+                </div>
+            </main>
+
+            <!-- Bottom Sheet Modal (Detail) -->
+            <div id="study-modal-overlay" onclick="closeStudyModal()" class="hidden fixed sm:absolute inset-0 bg-slate-900/40 backdrop-blur-[2px] z-40 items-end justify-center">
+                <div onclick="event.stopPropagation()" class="w-full bg-white rounded-t-[28px] p-5 pb-7 shadow-2xl animate-slide-up max-h-[85%] overflow-y-auto">
+                    <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-4"></div>
+                    <div class="flex items-start gap-4">
+                        <div id="modal-box" class="w-20 h-20 rounded-2xl border-2 flex flex-col items-center justify-center shrink-0">
+                            <span id="modal-num" class="text-[11px] font-bold opacity-70">79</span>
+                            <span id="modal-symbol" class="text-3xl font-extrabold leading-none">Au</span>
+                            <span id="modal-mass" class="text-[10px] font-medium opacity-70 mt-0.5">196.97</span>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h3 id="modal-name-th" class="text-lg font-bold text-slate-800 leading-tight">ทองคำ</h3>
+                                    <p id="modal-name-en" class="text-xs text-slate-500 font-medium">Gold</p>
+                                </div>
+                                <span id="modal-category-badge" class="text-[10px] font-bold px-2.5 py-1 rounded-full">โลหะ</span>
+                            </div>
+                            <div class="flex gap-3 mt-2 text-xs text-slate-600">
+                                <span>หมู่: <strong id="modal-group" class="text-slate-800">1B</strong></span>
+                                <span>สถานะ: <strong id="modal-state" class="text-slate-800">ของแข็ง</strong></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mnemonic Trick -->
+                    <div class="mt-4 bg-amber-50 border border-amber-200/80 rounded-2xl p-3.5">
+                        <p class="text-xs font-bold text-amber-800 flex items-center gap-1.5 mb-1">💡 ทริคช่วยจำ (Mnemonic)</p>
+                        <p id="modal-mnemonic" class="text-xs text-slate-700 leading-relaxed">...</p>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="grid grid-cols-2 gap-3 mt-4">
+                        <button onclick="speakCurrentElement()" class="flex items-center justify-center gap-2 bg-sky-100 hover:bg-sky-200 text-sky-800 font-semibold text-xs py-3 rounded-xl btn-press">
+                            <i data-lucide="volume-2" class="w-4 h-4"></i>
+                            <span>ฟังเสียงอ่าน</span>
+                        </button>
+                        <button id="modal-fav-btn" onclick="toggleFavoriteCurrent()" class="flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-3 rounded-xl btn-press">
+                            <i data-lucide="star" class="w-4 h-4"></i>
+                            <span>บันทึกไว้</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        // ==================== ข้อมูลธาตุเคมี 30 ธาตุสำคัญ ====================
+        const ELEMENTS = [
+            { num: 1, sym: 'H', nameTh: 'ไฮโดรเจน', nameEn: 'Hydrogen', mass: '1.008', cat: 'nonmetal', catLabel: 'อโลหะ', group: '1A', state: 'ก๊าซ', trick: 'ธาตุที่เบาที่สุดในจักรวาล ใช้เป็นเชื้อเพลิงในดวงอาทิตย์' },
+            { num: 2, sym: 'He', nameTh: 'ฮีเลียม', nameEn: 'Helium', mass: '4.0026', cat: 'noble', catLabel: 'ก๊าซเฉื่อย', group: '8A', state: 'ก๊าซ', trick: 'ใส่ลูกโป่งให้ลอยได้ สูบแล้วเสียงแหลมเหมือนการ์ตูน' },
+            { num: 3, sym: 'Li', nameTh: 'ลิเทียม', nameEn: 'Lithium', mass: '6.94', cat: 'metal', catLabel: 'โลหะ', group: '1A', state: 'ของแข็ง', trick: 'นึกถึง "แบตเตอรี่ลิเทียม" ในมือถือและรถยนต์ไฟฟ้า' },
+            { num: 4, sym: 'Be', nameTh: 'เบริลเลียม', nameEn: 'Beryllium', mass: '9.0122', cat: 'metal', catLabel: 'โลหะ', group: '2A', state: 'ของแข็ง', trick: 'มีอยู่ในมรกต (Beryl) แข็งแรงแต่น้ำหนักเบา' },
+            { num: 5, sym: 'B', nameTh: 'โบรอน', nameEn: 'Boron', mass: '10.81', cat: 'nonmetal', catLabel: 'กึ่งโลหะ/อโลหะ', group: '3A', state: 'ของแข็ง', trick: 'ใช้ทำแก้วทนความร้อนสูงในห้องแล็บ' },
+            { num: 6, sym: 'C', nameTh: 'คาร์บอน', nameEn: 'Carbon', mass: '12.011', cat: 'nonmetal', catLabel: 'อโลหะ', group: '4A', state: 'ของแข็ง', trick: 'ธาตุหลักของสิ่งมีชีวิต เป็นทั้งเพชรและไส้ดินสอ' },
+            { num: 7, sym: 'N', nameTh: 'ไนโตรเจน', nameEn: 'Nitrogen', mass: '14.007', cat: 'nonmetal', catLabel: 'อโลหะ', group: '5A', state: 'ก๊าซ', trick: 'มีมากที่สุดในอากาศ (ประมาณ 78%) ช่วยเติมถุงขนม' },
+            { num: 8, sym: 'O', nameTh: 'ออกซิเจน', nameEn: 'Oxygen', mass: '15.999', cat: 'nonmetal', catLabel: 'อโลหะ', group: '6A', state: 'ก๊าซ', trick: 'ก๊าซที่เราใช้หายใจและช่วยให้ไฟติด' },
+            { num: 9, sym: 'F', nameTh: 'ฟลูออรีน', nameEn: 'Fluorine', mass: '18.998', cat: 'nonmetal', catLabel: 'อโลหะ', group: '7A', state: 'ก๊าซ', trick: 'นึกถึง "ฟลูออไรด์" ในยาสีฟันช่วยป้องกันฟันผุ' },
+            { num: 10, sym: 'Ne', nameTh: 'นีออน', nameEn: 'Neon', mass: '20.180', cat: 'noble', catLabel: 'ก๊าซเฉื่อย', group: '8A', state: 'ก๊าซ', trick: 'นึกถึงป้าย "ไฟนีออน" สว่างสีส้มแดงยามค่ำคืน' },
+            { num: 11, sym: 'Na', nameTh: 'โซเดียม', nameEn: 'Sodium', mass: '22.990', cat: 'metal', catLabel: 'โลหะ', group: '1A', state: 'ของแข็ง', trick: 'มาจากภาษาละติน Natrium เป็นส่วนผสมในเกลือแกง (NaCl)' },
+            { num: 12, sym: 'Mg', nameTh: 'แมกนีเซียม', nameEn: 'Magnesium', mass: '24.305', cat: 'metal', catLabel: 'โลหะ', group: '2A', state: 'ของแข็ง', trick: 'เผาแล้วให้แสงสีขาวจ้ามาก มีอยู่ในคลอโรฟิลล์ของพืช' },
+            { num: 13, sym: 'Al', nameTh: 'อะลูมิเนียม', nameEn: 'Aluminium', mass: '26.982', cat: 'metal', catLabel: 'โลหะ', group: '3A', state: 'ของแข็ง', trick: 'น้ำหนักเบา ไม่เป็นสนิม ใช้ทำกระป๋องน้ำอัดลมและเครื่องบิน' },
+            { num: 14, sym: 'Si', nameTh: 'ซิลิคอน', nameEn: 'Silicon', mass: '28.085', cat: 'nonmetal', catLabel: 'กึ่งโลหะ/อโลหะ', group: '4A', state: 'ของแข็ง', trick: 'หัวใจสำคัญของชิปคอมพิวเตอร์ (Silicon Valley) และเม็ดทราย' },
+            { num: 15, sym: 'P', nameTh: 'ฟอสฟอรัส', nameEn: 'Phosphorus', mass: '30.974', cat: 'nonmetal', catLabel: 'อโลหะ', group: '5A', state: 'ของแข็ง', trick: 'ใช้ทำหัวไม้ขีดไฟ และจำเป็นต่อกระดูกและฟัน' },
+            { num: 16, sym: 'S', nameTh: 'กำมะถัน', nameEn: 'Sulfur', mass: '32.06', cat: 'nonmetal', catLabel: 'อโลหะ', group: '6A', state: 'ของแข็ง', trick: 'ผงสีเหลือง มีกลิ่นฉุนเหมือนน้ำพุร้อนและไข่เน่า' },
+            { num: 17, sym: 'Cl', nameTh: 'คลอรีน', nameEn: 'Chlorine', mass: '35.45', cat: 'nonmetal', catLabel: 'อโลหะ', group: '7A', state: 'ก๊าซ', trick: 'ใช้ฆ่าเชื้อโรคในสระว่ายน้ำและน้ำประปา' },
+            { num: 18, sym: 'Ar', nameTh: 'อาร์กอน', nameEn: 'Argon', mass: '39.948', cat: 'noble', catLabel: 'ก๊าซเฉื่อย', group: '8A', state: 'ก๊าซ', trick: 'ก๊าซเฉื่อยที่พบมากที่สุดในอากาศ ใช้บรรจุในหลอดไฟไส้' },
+            { num: 19, sym: 'K', nameTh: 'โพแทสเซียม', nameEn: 'Potassium', mass: '39.098', cat: 'metal', catLabel: 'โลหะ', group: '1A', state: 'ของแข็ง', trick: 'มาจากภาษาละติน Kalium พบมากในกล้วยหอม' },
+            { num: 20, sym: 'Ca', nameTh: 'แคลเซียม', nameEn: 'Calcium', mass: '40.078', cat: 'metal', catLabel: 'โลหะ', group: '2A', state: 'ของแข็ง', trick: 'ดื่มนมเสริมแคลเซียม ช่วยบำรุงกระดูกและฟันให้แข็งแรง' },
+            { num: 22, sym: 'Ti', nameTh: 'ไทเทเนียม', nameEn: 'Titanium', mass: '47.867', cat: 'metal', catLabel: 'โลหะ', group: '4B', state: 'ของแข็ง', trick: 'แข็งแรงมาก เบา ไม่เป็นสนิม ใช้ทำข้อต่อเทียมและยานอวกาศ' },
+            { num: 26, sym: 'Fe', nameTh: 'เหล็ก', nameEn: 'Iron', mass: '55.845', cat: 'metal', catLabel: 'โลหะแทรนซิชัน', group: '8B', state: 'ของแข็ง', trick: 'มาจากละติน Ferrum (จำ Iron Man = เหล็ก) เป็นแม่เหล็กได้' },
+            { num: 28, sym: 'Ni', nameTh: 'นิกเกิล', nameEn: 'Nickel', mass: '58.693', cat: 'metal', catLabel: 'โลหะแทรนซิชัน', group: '8B', state: 'ของแข็ง', trick: 'ใช้เคลือบเหรียญกษาปณ์และทำสแตนเลส' },
+            { num: 29, sym: 'Cu', nameTh: 'ทองแดง', nameEn: 'Copper', mass: '63.546', cat: 'metal', catLabel: 'โลหะแทรนซิชัน', group: '1B', state: 'ของแข็ง', trick: 'มาจากละติน Cuprum สีส้มอมแดง นำไฟฟ้าได้ดีมากในสายไฟ' },
+            { num: 30, sym: 'Zn', nameTh: 'สังกะสี', nameEn: 'Zinc', mass: '65.38', cat: 'metal', catLabel: 'โลหะแทรนซิชัน', group: '2B', state: 'ของแข็ง', trick: 'ใช้เคลือบเหล็กกันสนิมและทำถ่านไฟฉาย' },
+            { num: 47, sym: 'Ag', nameTh: 'เงิน', nameEn: 'Silver', mass: '107.87', cat: 'metal', catLabel: 'โลหะแทรนซิชัน', group: '1B', state: 'ของแข็ง', trick: 'มาจากละติน Argentum นำไฟฟ้าดีที่สุดในบรรดาโลหะ' },
+            { num: 53, sym: 'I', nameTh: 'ไอโอดีน', nameEn: 'Iodine', mass: '126.90', cat: 'nonmetal', catLabel: 'อโลหะ', group: '7A', state: 'ของแข็ง', trick: 'พบในอาหารทะเล ป้องกันโรคคอพอก' },
+            { num: 79, sym: 'Au', nameTh: 'ทองคำ', nameEn: 'Gold', mass: '196.97', cat: 'metal', catLabel: 'โลหะแทรนซิชัน', group: '1B', state: 'ของแข็ง', trick: 'มาจากละติน Aurum ที่แปลว่า แสงอรุณเรืองรอง' },
+            { num: 80, sym: 'Hg', nameTh: 'ปรอท', nameEn: 'Mercury', mass: '200.59', cat: 'metal', catLabel: 'โลหะแทรนซิชัน', group: '2B', state: 'ของเหลว', trick: 'โลหะชนิดเดียวที่เป็นของเหลวที่อุณหภูมิห้อง' },
+            { num: 82, sym: 'Pb', nameTh: 'ตะกั่ว', nameEn: 'Lead', mass: '207.2', cat: 'metal', catLabel: 'โลหะ', group: '4A', state: 'ของแข็ง', trick: 'มาจากละติน Plumbum (ท่อน้ำ) หนักมาก ใช้กันรังสีเอกซ์' },
+        ];
+
+        // ==================== State & LocalStorage ====================
+        const DEFAULT_STATE = {
+            coins: 1250,
+            streak: 5,
+            highScore: 0,
+            gamesPlayed: 0,
+            currentStage: 1,
+            mastered: [], // list of element atomic numbers
+            favorites: [79, 26], // default favs
+        };
+
+        let userState = JSON.parse(localStorage.getItem('funlab_state')) || { ...DEFAULT_STATE };
+
+        function saveState() {
+            localStorage.setItem('funlab_state', JSON.stringify(userState));
+            updateHomeUI();
+        }
+
+        function resetProgress() {
+            userState = { ...DEFAULT_STATE, coins: 200, streak: 1, mastered: [], favorites: [] };
+            saveState();
+            showToast('🔄', 'รีเซ็ตข้อมูลเรียบร้อยแล้ว');
+        }
+
+        // ==================== Toast Notification ====================
+        let toastTimer = null;
+        function showToast(icon, msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-icon').textContent = icon;
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        // ==================== Navigation Helper ====================
+        const ALL_SCREENS = ['screen-home', 'screen-leaderboard', 'screen-profile', 'screen-quiz', 'screen-match', 'screen-result', 'screen-study'];
+
+        function showScreen(id) {
+            stopAllTimers();
+            ALL_SCREENS.forEach(s => {
+                const el = document.getElementById(s);
+                if (s === id) {
+                    el.classList.remove('hidden');
+                    el.classList.add('flex');
+                } else {
+                    el.classList.add('hidden');
+                    el.classList.remove('flex');
+                }
+            });
+            lucide.createIcons();
+        }
+
+        function switchHomeTab(tab) {
+            if (tab === 'home') {
+                updateHomeUI();
+                showScreen('screen-home');
+            } else if (tab === 'leaderboard') {
+                renderLeaderboard();
+                showScreen('screen-leaderboard');
+            } else if (tab === 'profile') {
+                updateProfileUI();
+                showScreen('screen-profile');
+            }
+        }
+
+        function goHome() {
+            updateHomeUI();
+            showScreen('screen-home');
+        }
+
+        function exitGame() {
+            goHome();
+        }
+
+        function updateHomeUI() {
+            document.getElementById('home-coins').textContent = userState.coins.toLocaleString();
+            document.getElementById('home-streak').textContent = userState.streak;
+            const pct = Math.round((userState.mastered.length / ELEMENTS.length) * 100);
+            document.getElementById('home-progress-text').textContent = `${pct}% (${userState.mastered.length}/${ELEMENTS.length})`;
+            document.getElementById('home-progress-bar').style.width = `${pct}%`;
+
+            const stageNames = [
+                'ด่านที่ 1: ธาตุพื้นฐานยอดนิยม',
+                'ด่านที่ 2: อโลหะ & ก๊าซเฉื่อย',
+                'ด่านที่ 3: โลหะแทรนซิชัน & โลหะมีค่า',
+                'ด่านที่ 4: ท้าทายครบทุกธาตุ!'
+            ];
+            const idx = (userState.currentStage - 1) % stageNames.length;
+            document.getElementById('home-stage-label').textContent = stageNames[idx];
+        }
+
+        function updateProfileUI() {
+            document.getElementById('prof-coins').textContent = userState.coins.toLocaleString();
+            document.getElementById('prof-streak').textContent = userState.streak;
+            document.getElementById('prof-highscore').textContent = userState.highScore.toLocaleString();
+            document.getElementById('prof-mastered').textContent = userState.mastered.length;
+            document.getElementById('prof-games').textContent = userState.gamesPlayed;
+            document.getElementById('prof-favs').textContent = userState.favorites.length;
+        }
+
+        function renderLeaderboard() {
+            const mock = [
+                { name: 'พี่มิ้นท์ เคมีเทพ', score: 2450, badge: '🥇', avatar: '👩‍🔬' },
+                { name: 'ต้นกล้า Sci-Fi', score: 1980, badge: '🥈', avatar: '🧑‍🚀' },
+                { name: 'ฟ้าใส สายแล็บ', score: 1620, badge: '🥉', avatar: '👩‍🎓' },
+                { name: 'คุณ (นักเคมีตัวน้อย)', score: Math.max(userState.highScore, 450), badge: '4', avatar: '🧑‍🔬', isMe: true },
+                { name: 'บอส อะตอมจิ๋ว', score: 380, badge: '5', avatar: '👦' },
+            ].sort((a, b) => b.score - a.score);
+
+            const container = document.getElementById('leaderboard-list');
+            container.innerHTML = mock.map((u, i) => `
+                <div class="flex items-center gap-3 p-3.5 rounded-2xl border ${u.isMe ? 'bg-sky-50 border-sky-200 shadow-sm' : 'bg-white border-slate-200/80'}">
+                    <div class="w-7 text-center font-bold text-sm ${i < 3 ? 'text-xl' : 'text-slate-400'}">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</div>
+                    <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-xl">${u.avatar}</div>
+                    <div class="flex-1">
+                        <p class="text-sm font-bold text-slate-800">${u.name}</p>
+                        <p class="text-[11px] text-slate-500">${u.isMe ? 'คะแนนสูงสุดของคุณ' : 'นักเรียนดีเด่น'}</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-sm font-extrabold text-sky-700">${u.score.toLocaleString()}</p>
+                        <p class="text-[10px] text-slate-400">pts</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==================== TIMER MANAGEMENT ====================
+        let activeInterval = null;
+        function stopAllTimers() {
+            if (activeInterval) {
+                clearInterval(activeInterval);
+                activeInterval = null;
+            }
+        }
+        function formatTime(sec) {
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        // ==================== QUIZ & SPRINT MODE ====================
+        let lastMode = 'quiz';
+        let quizState = {
+            mode: 'quiz', // 'quiz' or 'sprint'
+            questions: [],
+            currentIdx: 0,
+            hearts: 3,
+            score: 0,
+            correctCount: 0,
+            wrongList: [],
+            timeSec: 0,
+            locked: false,
+            hintUsedThisQ: false
+        };
+
+        function shuffle(arr) {
+            return [...arr].sort(() => Math.random() - 0.5);
+        }
+
+        function startQuiz(mode = 'quiz') {
+            lastMode = mode;
+            const pool = shuffle(ELEMENTS);
+            const totalQ = mode === 'quiz' ? 10 : 25;
+            quizState = {
+                mode,
+                questions: pool.slice(0, Math.min(totalQ, pool.length)),
+                currentIdx: 0,
+                hearts: 3,
+                score: 0,
+                correctCount: 0,
+                wrongList: [],
+                timeSec: mode === 'sprint' ? 60 : 0,
+                locked: false,
+                hintUsedThisQ: false
+            };
+
+            document.getElementById('quiz-mode-badge').textContent = mode === 'sprint' ? '⚡ ท้าประลองเวลา (Sprint)' : `🎮 โหมดเนื้อเรื่อง ด่านที่ ${userState.currentStage}`;
+            document.getElementById('quiz-timer').textContent = formatTime(quizState.timeSec);
+            showScreen('screen-quiz');
+            renderQuizQuestion();
+
+            activeInterval = setInterval(() => {
+                if (quizState.mode === 'sprint') {
+                    quizState.timeSec--;
+                    document.getElementById('quiz-timer').textContent = formatTime(quizState.timeSec);
+                    if (quizState.timeSec <= 0) {
+                        finishGame();
+                    }
+                } else {
+                    quizState.timeSec++;
+                    document.getElementById('quiz-timer').textContent = formatTime(quizState.timeSec);
+                }
+            }, 1000);
+        }
+
+        function renderQuizQuestion() {
+            const q = quizState.questions[quizState.currentIdx];
+            if (!q) {
+                finishGame();
+                return;
+            }
+            quizState.locked = false;
+            quizState.hintUsedThisQ = false;
+
+            // Hearts
+            document.getElementById('quiz-hearts').innerHTML = '❤️'.repeat(quizState.hearts) + '🤍'.repeat(3 - quizState.hearts);
+
+            // Progress
+            const total = quizState.mode === 'sprint' ? '∞' : quizState.questions.length;
+            document.getElementById('quiz-counter').textContent = `${quizState.currentIdx + 1}/${total} ข้อ`;
+            const pct = quizState.mode === 'sprint'
+                ? Math.min(100, ((60 - quizState.timeSec) / 60) * 100)
+                : ((quizState.currentIdx + 1) / quizState.questions.length) * 100;
+            document.getElementById('quiz-progress').style.width = `${pct}%`;
+
+            // Card
+            document.getElementById('quiz-atomic-num').textContent = q.num;
+            document.getElementById('quiz-symbol').textContent = q.sym;
+            document.getElementById('quiz-mass').textContent = q.mass;
+            const hintBadge = document.getElementById('quiz-hint-badge');
+            hintBadge.classList.add('hidden');
+
+            // Generate 3 distractors
+            const distractors = shuffle(ELEMENTS.filter(e => e.num !== q.num)).slice(0, 3);
+            const choices = shuffle([q, ...distractors]);
+
+            const optionsEl = document.getElementById('quiz-options');
+            optionsEl.innerHTML = choices.map(c => `
+                <button onclick="answerQuiz(${c.num}, this)" data-num="${c.num}" class="quiz-opt bg-white border-2 border-slate-200 hover:border-sky-300 rounded-2xl p-3 text-center shadow-sm btn-press transition-all">
+                    <div class="text-sm font-bold text-slate-800">${c.nameTh}</div>
+                    <div class="text-[11px] text-slate-400 font-medium">${c.nameEn}</div>
+                </button>
+            `).join('');
+
+            const btnHint = document.getElementById('btn-hint');
+            btnHint.disabled = false;
+            btnHint.classList.remove('opacity-50');
+        }
+
+        function answerQuiz(selectedNum, btnEl) {
+            if (quizState.locked) return;
+            quizState.locked = true;
+
+            const q = quizState.questions[quizState.currentIdx];
+            const isCorrect = selectedNum === q.num;
+            const allBtns = document.querySelectorAll('.quiz-opt');
+
+            if (isCorrect) {
+                btnEl.classList.remove('border-slate-200', 'bg-white');
+                btnEl.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-800');
+                quizState.score += quizState.mode === 'sprint' ? 120 : 100;
+                quizState.correctCount++;
+                if (!userState.mastered.includes(q.num)) {
+                    userState.mastered.push(q.num);
+                }
+            } else {
+                btnEl.classList.remove('border-slate-200', 'bg-white');
+                btnEl.classList.add('border-rose-500', 'bg-rose-50', 'animate-shake');
+                // Highlight correct one
+                allBtns.forEach(b => {
+                    if (parseInt(b.dataset.num) === q.num) {
+                        b.classList.remove('border-slate-200', 'bg-white');
+                        b.classList.add('border-emerald-500', 'bg-emerald-50');
+                    }
+                });
+                quizState.hearts--;
+                quizState.wrongList.push({ q, chosen: ELEMENTS.find(e => e.num === selectedNum)?.nameTh || '-' });
+                document.getElementById('quiz-hearts').innerHTML = '❤️'.repeat(Math.max(0, quizState.hearts)) + '🤍'.repeat(3 - Math.max(0, quizState.hearts));
+            }
+
+            setTimeout(() => {
+                if (quizState.hearts <= 0 || quizState.currentIdx + 1 >= quizState.questions.length) {
+                    finishGame();
+                } else {
+                    quizState.currentIdx++;
+                    renderQuizQuestion();
+                }
+            }, 850);
+        }
+
+        function useHint() {
+            if (quizState.locked || quizState.hintUsedThisQ) return;
+            if (userState.coins < 50) {
+                showToast('🪙', 'เหรียญไม่พอ! ต้องใช้ 50 เหรียญ');
+                return;
+            }
+            userState.coins -= 50;
+            saveState();
+            quizState.hintUsedThisQ = true;
+
+            const q = quizState.questions[quizState.currentIdx];
+            // Show category badge
+            const badge = document.getElementById('quiz-hint-badge');
+            badge.textContent = `กลุ่ม: ${q.catLabel}`;
+            badge.classList.remove('hidden');
+
+            // Eliminate 1 wrong choice
+            const wrongBtns = [...document.querySelectorAll('.quiz-opt')].filter(b => parseInt(b.dataset.num) !== q.num);
+            if (wrongBtns.length > 0) {
+                const toHide = wrongBtns[Math.floor(Math.random() * wrongBtns.length)];
+                toHide.disabled = true;
+                toHide.classList.add('opacity-25', 'pointer-events-none');
+            }
+
+            const btnHint = document.getElementById('btn-hint');
+            btnHint.disabled = true;
+            btnHint.classList.add('opacity-50');
+            showToast('💡', `คำใบ้: เป็นกลุ่ม${q.catLabel} (ตัดตัวเลือกผิด 1 ข้อ)`);
+        }
+
+        // ==================== MATCH MODE ====================
+        let matchState = {
+            selected: null,
+            matchedPairs: 0,
+            totalPairs: 6,
+            timeSec: 0,
+            locked: false
+        };
+
+        function startMatch() {
+            lastMode = 'match';
+            const chosen = shuffle(ELEMENTS).slice(0, 6);
+            matchState = { selected: null, matchedPairs: 0, totalPairs: 6, timeSec: 0, locked: false };
+            document.getElementById('match-pairs').textContent = `0/6`;
+            document.getElementById('match-timer').textContent = `00:00`;
+
+            let cards = [];
+            chosen.forEach(el => {
+                cards.push({ id: `sym-${el.num}`, num: el.num, type: 'sym', text: el.sym });
+                cards.push({ id: `name-${el.num}`, num: el.num, type: 'name', text: el.nameTh });
+            });
+            cards = shuffle(cards);
+
+            const grid = document.getElementById('match-grid');
+            grid.innerHTML = cards.map(c => `
+                <button onclick="selectMatchCard(this)" data-num="${c.num}" data-type="${c.type}" class="match-card h-24 bg-white border-2 border-slate-200 rounded-2xl p-2 flex flex-col items-center justify-center text-center shadow-sm btn-press">
+                    <span class="${c.type === 'sym' ? 'text-2xl font-extrabold text-slate-800' : 'text-xs font-bold text-slate-700 leading-tight'}">${c.text}</span>
+                </button>
+            `).join('');
+
+            showScreen('screen-match');
+            activeInterval = setInterval(() => {
+                matchState.timeSec++;
+                document.getElementById('match-timer').textContent = formatTime(matchState.timeSec);
+            }, 1000);
+        }
+
+        function selectMatchCard(cardEl) {
+            if (matchState.locked || cardEl.classList.contains('matched')) return;
+
+            if (!matchState.selected) {
+                matchState.selected = cardEl;
+                cardEl.classList.add('selected');
+                return;
+            }
+
+            if (matchState.selected === cardEl) {
+                cardEl.classList.remove('selected');
+                matchState.selected = null;
+                return;
+            }
+
+            const first = matchState.selected;
+            const second = cardEl;
+            second.classList.add('selected');
+            matchState.locked = true;
+
+            const isPair = first.dataset.num === second.dataset.num && first.dataset.type !== second.dataset.type;
+
+            if (isPair) {
+                setTimeout(() => {
+                    first.classList.remove('selected');
+                    second.classList.remove('selected');
+                    first.classList.add('matched');
+                    second.classList.add('matched');
+                    matchState.matchedPairs++;
+                    document.getElementById('match-pairs').textContent = `${matchState.matchedPairs}/${matchState.totalPairs}`;
+                    matchState.selected = null;
+                    matchState.locked = false;
+
+                    const num = parseInt(first.dataset.num);
+                    if (!userState.mastered.includes(num)) userState.mastered.push(num);
+
+                    if (matchState.matchedPairs === matchState.totalPairs) {
+                        finishMatchGame();
+                    }
+                }, 250);
+            } else {
+                first.classList.add('wrong', 'animate-shake');
+                second.classList.add('wrong', 'animate-shake');
+                setTimeout(() => {
+                    first.classList.remove('selected', 'wrong', 'animate-shake');
+                    second.classList.remove('selected', 'wrong', 'animate-shake');
+                    matchState.selected = null;
+                    matchState.locked = false;
+                }, 500);
+            }
+        }
+
+        // ==================== FINISH & RESULT SCREEN ====================
+        function finishGame() {
+            stopAllTimers();
+            const answered = quizState.correctCount + quizState.wrongList.length;
+            const accuracy = answered > 0 ? Math.round((quizState.correctCount / answered) * 100) : 0;
+            const stars = accuracy >= 90 ? 3 : accuracy >= 60 ? 2 : accuracy >= 30 ? 1 : 0;
+            const coinsEarned = quizState.correctCount * 15;
+
+            userState.coins += coinsEarned;
+            userState.gamesPlayed++;
+            if (quizState.score > userState.highScore) userState.highScore = quizState.score;
+            saveState();
+
+            renderResultScreen({
+                title: stars >= 2 ? 'ยอดเยี่ยม!' : 'พยายามได้ดี!',
+                emoji: stars === 3 ? '🎉' : stars === 2 ? '🌟' : '💪',
+                stars,
+                score: quizState.score,
+                accuracy,
+                coinsEarned,
+                wrongList: quizState.wrongList
+            });
+        }
+
+        function finishMatchGame() {
+            stopAllTimers();
+            const score = Math.max(200, 1000 - matchState.timeSec * 10);
+            const stars = matchState.timeSec <= 25 ? 3 : matchState.timeSec <= 45 ? 2 : 1;
+            const coinsEarned = 60 + stars * 15;
+
+            userState.coins += coinsEarned;
+            userState.gamesPlayed++;
+            if (score > userState.highScore) userState.highScore = score;
+            saveState();
+
+            renderResultScreen({
+                title: 'จับคู่สำเร็จ!',
+                emoji: '🧩',
+                stars,
+                score,
+                accuracy: 100,
+                coinsEarned,
+                wrongList: []
+            });
+        }
+
+        function renderResultScreen({ title, emoji, stars, score, accuracy, coinsEarned, wrongList }) {
+            document.getElementById('result-emoji').textContent = emoji;
+            document.getElementById('result-title').textContent = title;
+            document.getElementById('result-subtitle').textContent = `ความสำเร็จของคุณในรอบนี้`;
+            document.getElementById('result-stars').innerHTML = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+            document.getElementById('res-score').textContent = `${score.toLocaleString()} pts`;
+            document.getElementById('res-accuracy').textContent = `${accuracy}%`;
+            document.getElementById('res-coins').textContent = `+${coinsEarned} 🪙`;
+
+            const wrongBox = document.getElementById('res-wrong-box');
+            const wrongUl = document.getElementById('res-wrong-list');
+            if (wrongList && wrongList.length > 0) {
+                wrongBox.classList.remove('hidden');
+                wrongUl.innerHTML = wrongList.map(item => `
+                    <li class="flex items-start gap-2">
+                        <span class="font-bold text-rose-600">• ${item.q.sym}</span>
+                        <span>= <strong>${item.q.nameTh}</strong> (${item.q.nameEn})</span>
+                    </li>
+                `).join('');
+            } else {
+                wrongBox.classList.add('hidden');
+            }
+
+            showScreen('screen-result');
+        }
+
+        function nextStage() {
+            userState.currentStage++;
+            saveState();
+            startQuiz('quiz');
+        }
+
+        function replayLastMode() {
+            if (lastMode === 'match') startMatch();
+            else startQuiz(lastMode);
+        }
+
+        // ==================== STUDY MODE ====================
+        let currentFilter = 'all';
+        let activeModalElement = null;
+
+        function openStudy() {
+            currentFilter = 'all';
+            document.getElementById('study-search').value = '';
+            updateFilterChips();
+            renderStudyGrid();
+            showScreen('screen-study');
+        }
+
+        function setStudyFilter(filter) {
+            currentFilter = filter;
+            updateFilterChips();
+            renderStudyGrid();
+        }
+
+        function updateFilterChips() {
+            document.querySelectorAll('.filter-chip').forEach(btn => {
+                if (btn.dataset.filter === currentFilter) {
+                    btn.classList.remove('bg-slate-100', 'text-slate-600');
+                    btn.classList.add('bg-slate-800', 'text-white');
+                } else {
+                    btn.classList.add('bg-slate-100', 'text-slate-600');
+                    btn.classList.remove('bg-slate-800', 'text-white');
+                }
+            });
+        }
+
+        function getCategoryColors(cat) {
+            if (cat === 'metal') return 'bg-sky-50 border-sky-200 text-sky-900';
+            if (cat === 'nonmetal') return 'bg-emerald-50 border-emerald-200 text-emerald-900';
+            return 'bg-purple-50 border-purple-200 text-purple-900';
+        }
+
+        function renderStudyGrid() {
+            const q = document.getElementById('study-search').value.trim().toLowerCase();
+            const filtered = ELEMENTS.filter(el => {
+                const matchFilter =
+                    currentFilter === 'all' ||
+                    (currentFilter === 'fav' ? userState.favorites.includes(el.num) : el.cat === currentFilter);
+                const matchSearch =
+                    !q ||
+                    el.sym.toLowerCase().includes(q) ||
+                    el.nameTh.toLowerCase().includes(q) ||
+                    el.nameEn.toLowerCase().includes(q) ||
+                    String(el.num).includes(q);
+                return matchFilter && matchSearch;
+            });
+
+            const grid = document.getElementById('study-grid');
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-4 text-center py-12 text-xs text-slate-400">ไม่พบธาตุที่ค้นหา</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(el => {
+                const isFav = userState.favorites.includes(el.num);
+                return `
+                    <button onclick="openElementDetail(${el.num})" class="relative border rounded-2xl p-2 h-20 flex flex-col justify-between items-center text-center shadow-sm btn-press ${getCategoryColors(el.cat)}">
+                        <div class="w-full flex justify-between items-center text-[10px] font-bold opacity-60">
+                            <span>${el.num}</span>
+                            <span>${isFav ? '⭐' : ''}</span>
+                        </div>
+                        <div class="text-xl font-extrabold leading-none">${el.sym}</div>
+                        <div class="text-[10px] font-medium truncate w-full">${el.nameTh}</div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function openElementDetail(num) {
+            const el = ELEMENTS.find(e => e.num === num);
+            if (!el) return;
+            activeModalElement = el;
+
+            const box = document.getElementById('modal-box');
+            box.className = `w-20 h-20 rounded-2xl border-2 flex flex-col items-center justify-center shrink-0 ${getCategoryColors(el.cat)}`;
+            document.getElementById('modal-num').textContent = el.num;
+            document.getElementById('modal-symbol').textContent = el.sym;
+            document.getElementById('modal-mass').textContent = el.mass;
+            document.getElementById('modal-name-th').textContent = el.nameTh;
+            document.getElementById('modal-name-en').textContent = el.nameEn;
+            document.getElementById('modal-group').textContent = el.group;
+            document.getElementById('modal-state').textContent = el.state;
+            document.getElementById('modal-mnemonic').textContent = el.trick;
+
+            const badge = document.getElementById('modal-category-badge');
+            badge.textContent = el.catLabel;
+            badge.className = `text-[10px] font-bold px-2.5 py-1 rounded-full border ${getCategoryColors(el.cat)}`;
+
+            updateModalFavButton();
+            const overlay = document.getElementById('study-modal-overlay');
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+        }
+
+        function closeStudyModal() {
+            const overlay = document.getElementById('study-modal-overlay');
+            overlay.classList.add('hidden');
+            overlay.classList.remove('flex');
+        }
+
+        function updateModalFavButton() {
+            if (!activeModalElement) return;
+            const isFav = userState.favorites.includes(activeModalElement.num);
+            const btn = document.getElementById('modal-fav-btn');
+            if (isFav) {
+                btn.className = 'flex items-center justify-center gap-2 bg-amber-100 text-amber-800 font-semibold text-xs py-3 rounded-xl btn-press';
+                btn.innerHTML = `<i data-lucide="star" class="w-4 h-4 fill-amber-500 text-amber-500"></i><span>บันทึกแล้ว</span>`;
+            } else {
+                btn.className = 'flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-3 rounded-xl btn-press';
+                btn.innerHTML = `<i data-lucide="star" class="w-4 h-4"></i><span>บันทึกไว้</span>`;
+            }
+            lucide.createIcons();
+        }
+
+        function toggleFavoriteCurrent() {
+            if (!activeModalElement) return;
+            const idx = userState.favorites.indexOf(activeModalElement.num);
+            if (idx > -1) {
+                userState.favorites.splice(idx, 1);
+                showToast('⭐', `นำ ${activeModalElement.nameTh} ออกจากรายการที่บันทึก`);
+            } else {
+                userState.favorites.push(activeModalElement.num);
+                showToast('⭐', `บันทึก ${activeModalElement.nameTh} เรียบร้อยแล้ว`);
+            }
+            saveState();
+            updateModalFavButton();
+            renderStudyGrid();
+        }
+
+        function speakCurrentElement() {
+            if (!activeModalElement) return;
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterEn = new SpeechSynthesisUtterance(activeModalElement.nameEn);
+                utterEn.lang = 'en-US';
+                utterEn.rate = 0.9;
+                window.speechSynthesis.speak(utterEn);
+                showToast('🔊', `กำลังอ่านออกเสียง: ${activeModalElement.nameEn}`);
+            } else {
+                showToast('⚠️', 'เบราว์เซอร์นี้ไม่รองรับการอ่านออกเสียง');
+            }
+        }
+
+        // ==================== INIT ====================
+        window.onload = function () {
+            updateHomeUI();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
